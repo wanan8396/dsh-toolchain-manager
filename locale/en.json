@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Toolchain",
-    "description": "Adds a Toolchain page to Settings between Models and Plugins. Installed npm/pip dependencies are listed with a Delete button per row above a one-tap install grid, and all 13 dependency-root folders show their sizes. Toolchains are laid out name + version: a missing one installs in one tap through apt or npm (make, gcc, git, cargo, rustc, golang-go, default-jdk-headless, python3-pip, pnpm), owned ones can be deleted, and OS-provided ones are marked System to protect the running Harness."
+    "description": "Open Settings → Toolchain to see Java, Kotlin, Gradle, Maven, and Android SDK / NDK tools. Detection checks PATH and common install locations and flags tools that are off PATH or built for a different architecture. The new checks do not change your environment. npm/pip package management and dependency folder sizes remain available."
   }
 }

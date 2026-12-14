@@ -1,8 +1,8 @@
 {
   "name": "@local/toolchain-manager",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Toolchain and dependency manager for DeepSeek Harness: one Settings section for installed toolchains, the dependency root, npm/pip packages and caches.",
+  "description": "Manage npm and pip packages and inspect Java, Kotlin, Gradle, and Android toolchains in DeepSeek Harness Settings.",
   "type": "module",
   "license": "MIT",
   "exports": {
@@ -14,6 +14,7 @@
   "files": [
     "index.js",
     "host.js",
+    "inventory.js",
     "client.js",
     "cordis.patch.yml",
     "locale/*.json",

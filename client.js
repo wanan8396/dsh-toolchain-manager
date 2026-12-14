@@ -25,12 +25,20 @@ window.__ModuleLoader__.load({
     const DIR_NAMES = [
       'downloads', 'sources', 'build', 'cache', 'tmp', 'bin',
       'npm', 'python', 'venvs', 'cargo', 'go', 'rustup', 'backups',
+      'sdk', 'java', 'kotlin', 'gradle', 'maven', 'jdk', 'android-sdk',
+      'android-ndk', 'gradle-home', 'android-arm64-bin',
     ]
+    const TOOL_GROUPS = [
+      ['jvm', ['kotlin', 'gradle', 'java', 'javac', 'jdk', 'maven']],
+      ['android', ['android-sdk', 'android-ndk', 'android-build-tools', 'adb', 'fastboot', 'sdkmanager', 'aapt', 'aapt2', 'apksigner', 'zipalign']],
+      ['general', []],
+    ]
+    const TOOL_STATUSES = ['path', 'detected', 'off-path', 'arch-mismatch', 'not-executable', 'missing']
 
     const zh = {
       'section.label': '编译链依赖',
       'section.title': '编译链与依赖',
-      'section.subtitle': '一键安装常用依赖，装完可随时删除',
+      'section.subtitle': '查看工具链，管理 npm 和 pip 依赖',
       'common.refresh': '刷新',
       'common.cancel': '取消',
       'common.remove': '删除',
@@ -66,15 +74,46 @@ window.__ModuleLoader__.load({
       'dir.go': 'Go 目录',
       'dir.rustup': 'Rustup 工具链',
       'dir.backups': '备份',
+      'dir.sdk': 'SDK 与构建工具',
+      'dir.java': 'Java 环境',
+      'dir.kotlin': 'Kotlin 编译器',
+      'dir.gradle': 'Gradle 构建工具',
+      'dir.maven': 'Maven 构建工具',
+      'dir.jdk': 'Java 开发套件',
+      'dir.android-sdk': 'Android SDK',
+      'dir.android-ndk': 'Android NDK',
+      'dir.gradle-home': 'Gradle 用户目录',
+      'dir.android-arm64-bin': 'Android ARM64 工具',
       'clean.total': '合计 {size}',
       'clean.action': '清空',
       'clean.confirm': '确认清空？',
       'tools.title': '工具链',
-      'tools.missing': '未装',
+      'tools.hint': '展开工具查看路径和组件。仅检测工具，未验证完整构建。',
+      'tools.loading': '正在检测工具链…',
+      'tools.empty': '暂无工具链检测结果',
+      'tools.group.jvm': 'JVM',
+      'tools.group.android': 'Android',
+      'tools.group.general': '通用',
+      'tools.status.path': '在 PATH 中',
+      'tools.status.detected': '已检测到',
+      'tools.status.off-path': '已检测到 · 不在 PATH',
+      'tools.status.arch-mismatch': '架构不匹配',
+      'tools.status.not-executable': '不可执行',
+      'tools.status.missing': '未检测到',
+      'tools.issue.java-version-mismatch': 'java 和 javac 主版本不一致',
+      'tools.path': '实际路径',
+      'tools.detail.jdk': 'JDK',
+      'tools.detail.platform': 'Android 平台',
+      'tools.detail.build-tools': '构建工具',
+      'tools.detail.cmdline-tools': '命令行工具',
+      'tools.detail.ndk': 'NDK',
+      'tools.detail.location': '位置',
+      'tools.detail.loader': '动态链接器',
       'tools.remove': '删除',
       'tools.removing': '删除中…',
       'tools.confirm': '确认删除？',
-      'tools.protected': '系统自带',
+      'tools.protected': '受保护',
+      'tools.owned': '由本插件安装',
       'tools.install': '安装',
       'tools.installing': '安装中…',
       'log.title': '最近一次操作',
@@ -88,7 +127,7 @@ window.__ModuleLoader__.load({
     const en = {
       'section.label': 'Toolchain',
       'section.title': 'Toolchain & dependencies',
-      'section.subtitle': 'One-tap installs for common dependencies, delete any of them later',
+      'section.subtitle': 'Inspect toolchains and manage npm and pip dependencies',
       'common.refresh': 'Refresh',
       'common.cancel': 'Cancel',
       'common.remove': 'Delete',
@@ -124,15 +163,46 @@ window.__ModuleLoader__.load({
       'dir.go': 'Go directory',
       'dir.rustup': 'Rustup toolchains',
       'dir.backups': 'Backups',
+      'dir.sdk': 'SDKs and build tools',
+      'dir.java': 'Java environment',
+      'dir.kotlin': 'Kotlin compiler',
+      'dir.gradle': 'Gradle build tool',
+      'dir.maven': 'Maven build tool',
+      'dir.jdk': 'Java development kit',
+      'dir.android-sdk': 'Android SDK',
+      'dir.android-ndk': 'Android NDK',
+      'dir.gradle-home': 'Gradle user home',
+      'dir.android-arm64-bin': 'Android ARM64 tools',
       'clean.total': '{size} total',
       'clean.action': 'Empty',
       'clean.confirm': 'Empty it?',
       'tools.title': 'Toolchains',
-      'tools.missing': 'missing',
+      'tools.hint': 'Expand a tool to see its path and components. Full builds were not tested.',
+      'tools.loading': 'Checking toolchains…',
+      'tools.empty': 'No toolchain results',
+      'tools.group.jvm': 'JVM',
+      'tools.group.android': 'Android',
+      'tools.group.general': 'General',
+      'tools.status.path': 'On PATH',
+      'tools.status.detected': 'Detected',
+      'tools.status.off-path': 'Detected · off PATH',
+      'tools.status.arch-mismatch': 'Arch mismatch',
+      'tools.status.not-executable': 'Not executable',
+      'tools.status.missing': 'Not found',
+      'tools.issue.java-version-mismatch': 'java and javac major versions differ',
+      'tools.path': 'Actual path',
+      'tools.detail.jdk': 'JDK',
+      'tools.detail.platform': 'Android platform',
+      'tools.detail.build-tools': 'Build tools',
+      'tools.detail.cmdline-tools': 'Command-line tools',
+      'tools.detail.ndk': 'NDK',
+      'tools.detail.location': 'Location',
+      'tools.detail.loader': 'Dynamic linker',
       'tools.remove': 'Delete',
       'tools.removing': 'Deleting…',
       'tools.confirm': 'Delete it?',
-      'tools.protected': 'System',
+      'tools.protected': 'Protected',
+      'tools.owned': 'Installed by this plugin',
       'tools.install': 'Install',
       'tools.installing': 'Installing…',
       'log.title': 'Last action',
@@ -535,89 +605,133 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /** First dotted number in a version line: "gcc (Ubuntu 13.3.0-6ubuntu)…" → 13.3.0 */
-    function shortVersion(text) {
-      const value = String(text || '')
-      const match = /\d+(?:\.\d+)+/.exec(value)
-      if (match !== null) return match[0]
-      const single = /\d+/.exec(value)
-      return single === null ? '' : single[0]
+    function toolStatus(t, status) {
+      return h('span', { className: 'dtm-tool-status', 'data-status': status }, t('tools.status.' + status))
+    }
+
+    function toolAction(t, current, tool, group) {
+      const busyKey = `tool:${tool.id}`
+      const armed = current.confirm === busyKey
+      if (tool.present !== true) {
+        return tool.install == null ? null : h(
+          'button',
+          {
+            type: 'button',
+            className: 'dtm-btn dtm-small dtm-primary',
+            disabled: current.busy === busyKey,
+            onClick: () => void act(t, 'tool-install', { id: tool.id }, busyKey, true),
+          },
+          current.busy === busyKey ? t('tools.installing') : t('tools.install'),
+        )
+      }
+      if (tool.removable === true) {
+        return h(
+          'button',
+          {
+            type: 'button',
+            className: 'dtm-btn dtm-small' + (armed ? ' dtm-danger' : ''),
+            disabled: current.busy === busyKey,
+            title: tool.removal == null
+              ? ''
+              : `${tool.removal.method}: ${tool.removal.package}${tool.owner === 'plugin' ? ' · ' + t('tools.owned') : ''}`,
+            onClick: () => {
+              if (!armed) {
+                patch({ confirm: busyKey })
+                return
+              }
+              patch({ confirm: '' })
+              void act(t, 'tool-remove', { id: tool.id }, busyKey, true)
+            },
+          },
+          current.busy === busyKey ? t('tools.removing') : armed ? t('tools.confirm') : t('tools.remove'),
+        )
+      }
+      if (tool.owner === 'system' && (group === 'general' || tool.id === 'java')) {
+        return h('span', { className: 'dtm-protected' }, t('tools.protected'))
+      }
+      return null
+    }
+
+    function ToolRow({ t, tool, current, group }) {
+      const status = TOOL_STATUSES.includes(tool.status) ? tool.status : tool.present ? 'path' : 'missing'
+      const details = Array.isArray(tool.details) ? tool.details : []
+      const expandable = Boolean(tool.path || details.length)
+      const summary = h(
+        expandable ? 'summary' : 'div',
+        { className: 'dtm-tool-summary' },
+        h('span', { className: 'dtm-tool-name' }, tool.label),
+        tool.version ? h('span', { className: 'dtm-tool-version' }, tool.version) : null,
+        toolStatus(t, status),
+        tool.arch ? h('code', { className: 'dtm-tool-arch' }, tool.arch) : null,
+        tool.issue === 'java-version-mismatch'
+          ? h('span', { className: 'dtm-tool-issue' }, t('tools.issue.java-version-mismatch'))
+          : null,
+      )
+      const action = toolAction(t, current, tool, group)
+      return h(
+        'li',
+        { className: 'dtm-tool' },
+        expandable ? h(
+          'details',
+          null,
+          summary,
+          h(
+            'div',
+            { className: 'dtm-tool-details' },
+            tool.path ? h(
+              'div',
+              { className: 'dtm-tool-detail' },
+              h('span', null, t('tools.path')),
+              h('code', { className: 'dtm-tool-path' }, tool.path),
+            ) : null,
+            details.map((detail, index) => h(
+              'div',
+              { className: 'dtm-tool-detail', key: index },
+              h('span', null, t('tools.detail.' + detail.kind)),
+              detail.version ? h('span', { className: 'dtm-tool-version' }, detail.version) : null,
+              TOOL_STATUSES.includes(detail.status) ? toolStatus(t, detail.status) : null,
+              detail.arch ? h('code', { className: 'dtm-tool-arch' }, detail.arch) : null,
+              detail.path ? h('code', { className: 'dtm-tool-path' }, detail.path) : null,
+            )),
+          ),
+        ) : summary,
+        action === null ? null : h('div', { className: 'dtm-tool-action' }, action),
+      )
     }
 
     function ToolsCard(props) {
       const t = props.t
       const current = useStore()
-      const overview = current.overview
-      if (overview === null) return null
-      const present = overview.tools.filter((tool) => tool.present)
-      const missing = overview.tools.filter((tool) => !tool.present)
-      const rows = [...present, ...missing]
-      const meta = `${present.length}/${overview.tools.length}${missing.length === 0 ? '' : ` · ${t('tools.missing')} ${missing.length}`}`
+      const tools = current.overview?.tools || []
+      const groups = { jvm: [], android: [], general: [] }
+      for (const tool of tools) {
+        const group = tool.group === 'android' ? 'android' : tool.group === 'jvm' || tool.id === 'java' ? 'jvm' : 'general'
+        groups[group].push(tool)
+      }
       return h(
         Card,
-        { title: t('tools.title'), meta },
-        h(
-          'div',
-          { className: 'dtm-tools' },
-          rows.map((tool) => {
-            const busyKey = `tool:${tool.id}`
-            const armed = current.confirm === busyKey
-            let action = null
-            if (tool.present !== true) {
-              action = tool.install === null || tool.install === undefined
-                ? null
-                : h(
-                  'button',
-                  {
-                    type: 'button',
-                    className: 'dtm-btn dtm-small dtm-primary',
-                    disabled: current.busy === busyKey,
-                    onClick: () => void act(t, 'tool-install', { id: tool.id }, busyKey, true),
-                  },
-                  current.busy === busyKey ? t('tools.installing') : t('tools.install'),
-                )
-            } else if (tool.removable === true) {
-              action = h(
-                'button',
-                {
-                  type: 'button',
-                  className: 'dtm-btn dtm-small' + (armed ? ' dtm-danger' : ''),
-                  disabled: current.busy === busyKey,
-                  title:
-                    tool.removal === null || tool.removal === undefined
-                      ? ''
-                      : `${tool.removal.method}: ${tool.removal.package}${tool.owner === 'plugin' ? ' · 由本插件安装' : ''}`,
-                  onClick: () => {
-                    if (!armed) {
-                      patch({ confirm: busyKey })
-                      return
-                    }
-                    patch({ confirm: '' })
-                    void act(t, 'tool-remove', { id: tool.id }, busyKey, true)
-                  },
-                },
-                current.busy === busyKey ? t('tools.removing') : armed ? t('tools.confirm') : t('tools.remove'),
-              )
-            } else {
-              action = h(
-                'span',
-                { className: 'dtm-protected', title: tool.path === '' ? '' : `${tool.path} — 删掉会破坏 DSH 运行` },
-                t('tools.protected'),
-              )
-            }
-            return h(
-              'div',
-              { className: 'dtm-tool' + (tool.present ? '' : ' dtm-tool-off'), key: tool.id, title: tool.path || tool.command },
-              h('span', { className: 'dtm-tool-name' }, tool.label),
-              h(
-                'span',
-                { className: 'dtm-tool-version' },
-                tool.present ? shortVersion(tool.version) || '✓' : t('tools.missing'),
-              ),
-              action,
-            )
-          }),
-        ),
+        { title: t('tools.title') },
+        tools.length === 0
+          ? h('p', { className: 'dtm-hint', role: 'status' }, t(current.loading || current.overview === null && current.error === ''
+            ? 'tools.loading'
+            : 'tools.empty'))
+          : h('p', { className: 'dtm-hint' }, t('tools.hint')),
+        TOOL_GROUPS.map(([group, prioritized]) => {
+          const rows = groups[group]
+          if (rows.length === 0) return null
+          if (group === 'general') {
+            rows.sort((a, b) => Number(b.present) - Number(a.present))
+          } else {
+            const rank = (id) => prioritized.includes(id) ? prioritized.indexOf(id) : prioritized.length
+            rows.sort((a, b) => rank(a.id) - rank(b.id))
+          }
+          return h(
+            'div',
+            { className: 'dtm-tool-group', key: group },
+            h('h3', null, t('tools.group.' + group)),
+            h('ul', { className: 'dtm-tools' }, rows.map((tool) => h(ToolRow, { key: tool.id, t, tool, current, group }))),
+          )
+        }),
       )
     }
 
@@ -648,13 +762,10 @@ window.__ModuleLoader__.load({
       const body = []
       if (current.error !== '') body.push(h('div', { className: 'dtm-error', role: 'alert', key: 'error' }, current.error))
       if (current.notice !== '') body.push(h('div', { className: 'dtm-notice', role: 'status', key: 'notice' }, current.notice))
-      if (current.overview === null && current.loading) {
-        body.push(h('p', { className: 'dtm-hint', key: 'loading' }, t('common.loading')))
-      }
+      body.push(h(ToolsCard, { key: 'tools', t }))
       body.push(h(InstalledCard, { key: 'installed', t }))
       body.push(h(PresetsCard, { key: 'presets', t }))
       body.push(h(DependencyDirsCard, { key: 'dirs', t }))
-      body.push(h(ToolsCard, { key: 'tools', t }))
       body.push(h(LogCard, { key: 'log', t }))
 
       return h(
@@ -731,11 +842,30 @@ window.__ModuleLoader__.load({
       '.dtm-clean-name{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;flex:none}',
       '.dtm-clean-role{color:var(--dsw-alias-label-tertiary,#6e7781);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.dtm-clean-size{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-secondary,#57606a);flex:none;font-size:.92em}',
-      '.dtm-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:2px 22px}',
-      '.dtm-tool{display:flex;align-items:center;gap:10px;min-width:0;font-size:.86em;padding:4px 0;border-bottom:1px solid var(--dsw-alias-border-l1,rgba(31,35,40,.07))}',
-      '.dtm-tool-off{color:var(--dsw-alias-label-tertiary,#6e7781)}',
-      '.dtm-tool-name{font-weight:600;flex:none;min-width:74px}',
-      '.dtm-tool-version{margin-left:auto;flex:none;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.95em;color:var(--dsw-alias-label-secondary,#57606a);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.dtm-tool-group{min-width:0}',
+      '.dtm-tool-group h3{margin:0 0 2px;font-size:.88em;font-weight:600;color:var(--dsw-alias-label-secondary)}',
+      '.dtm-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));column-gap:16px;margin:0;padding:0;list-style:none}',
+      '.dtm-tool{display:flex;align-items:flex-start;flex-wrap:wrap;gap:0 6px;min-width:0;border-bottom:1px solid var(--dsw-alias-border-l1);font-size:.9em}',
+      '.dtm-tool>:first-child{flex:1 1 180px;min-width:0}',
+      '.dtm-tool-summary,.dtm-tool-detail{display:flex;min-width:0;align-items:baseline;flex-wrap:wrap;gap:2px 7px;overflow-wrap:anywhere}',
+      '.dtm-tool-summary{position:relative;align-content:center;min-height:44px;padding:6px 4px 6px 16px}',
+      'summary.dtm-tool-summary{cursor:pointer;border-radius:6px;list-style:none}',
+      'summary.dtm-tool-summary::-webkit-details-marker{display:none}',
+      'summary.dtm-tool-summary::before{content:"";position:absolute;top:19px;left:4px;width:6px;height:6px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(-45deg)}',
+      'details[open]>summary.dtm-tool-summary::before{transform:rotate(45deg)}',
+      'summary.dtm-tool-summary:hover{background:var(--dsw-alias-bg-layer-2)}',
+      'summary.dtm-tool-summary:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px}',
+      '.dtm-tool-name{font-weight:600}',
+      '.dtm-tool-version,.dtm-tool-status,.dtm-tool-arch{font-size:.92em;color:var(--dsw-alias-label-secondary)}',
+      '.dtm-tool-version,.dtm-tool-path,.dtm-tool-arch{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}',
+      '.dtm-tool-status,.dtm-tool-arch{border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);border-radius:6px;padding:0 4px}',
+      '.dtm-tool-status[data-status=arch-mismatch],.dtm-tool-status[data-status=not-executable],.dtm-tool-issue{color:var(--dsw-alias-state-error-primary)}',
+      '.dtm-tool-issue{font-size:.92em;flex-basis:100%}',
+      '.dtm-tool-details{display:grid;gap:6px;padding:0 4px 8px 16px}',
+      '.dtm-tool-detail{border-left:2px solid var(--dsw-alias-border-l1);padding-left:8px;font-size:.92em}',
+      '.dtm-tool-path{flex-basis:100%;white-space:pre-wrap;font-size:.95em;color:var(--dsw-alias-label-secondary)}',
+      '.dtm-tool-action{display:flex;align-items:center;justify-content:flex-end;margin-left:auto;min-height:44px;max-width:100%}',
+      '.dtm-tool-action .dtm-btn{min-height:36px;white-space:normal;overflow-wrap:anywhere}',
       '.dtm-pre{margin:0;padding:9px 11px;border-radius:8px;background:var(--dsw-alias-bg-layer-2,rgba(31,35,40,.04));font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.76em;line-height:1.6;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word}',
       '.dtm-pre.dtm-err{color:var(--dsw-alias-state-error-primary,#cf222e)}',
       '.dtm-error{border:1px solid var(--dsw-alias-state-error-primary,#cf222e);color:var(--dsw-alias-state-error-primary,#cf222e);border-radius:10px;padding:9px 12px;font-size:.86em;line-height:1.55;white-space:pre-wrap}',

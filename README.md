@@ -21,14 +21,18 @@ Two lists and one grid:
   `pnpm, typescript, tsx, eslint, prettier, nodemon, serve, vite, sass, cross-env` for npm and
   `requests, httpx, numpy, pandas, beautifulsoup4, lxml, pillow, rich, tqdm, python-dotenv`
   for pip. A collapsed **自定义…** field is there only for anything outside the grid.
-- **依赖目录 / Dependency folders** — all 13 folders of the dependency root
-  (`downloads`, `sources`, `build`, `cache`, `tmp`, `bin`, `npm`, `python`, `venvs`, `cargo`, `go`,
-  `rustup`, `backups`) with their sizes, plus the total. The four regenerable ones
-  (`cache`, `downloads`, `build`, `tmp`) have an **清空 / Empty** button that empties and recreates
-  the directory; the others are marked **受保护 / Protected** because they hold installed plugins,
-  package prefixes or backups.
-- **工具链 / Toolchains** — an aligned name + version list (installed first, missing dimmed).
-  - **安装 / Install** on a missing row runs `apt-get install -y --no-install-recommends` inside the
+- **依赖目录 / Dependency folders** — managed folders and their sizes, including `sdk`, `gradle-home`,
+  and `android-arm64-bin` when present. Only `cache`, `downloads`, `build`, and `tmp` can be emptied;
+  the other folders are protected.
+- **工具链 / Toolchains** — JVM, Android, and general-purpose tools grouped by ecosystem. See
+  Kotlin (`kotlinc`), Gradle, Maven, Java and `javac`, installed JDKs, Android platforms and Build Tools,
+  NDK, `sdkmanager`, `adb`, `fastboot`, `aapt`, `aapt2`, `apksigner`, and `zipalign`.
+  - The new inventory checks `PATH`, environment roots (e.g. `JAVA_HOME`, `KOTLIN_HOME`, `GRADLE_HOME`,
+    and `ANDROID_HOME`), and common install locations including the app's dependency directories.
+    It reports tools found off `PATH`, warns if the `java` and `javac` on `PATH` have different major
+    versions, and compares the CPU header of ELF binaries to the host. Versions are shown when
+    available from local metadata. This is inventory, not a build or runtime test.
+  - **安装 / Install** on supported legacy rows runs `apt-get install -y --no-install-recommends` inside the
     DSH root (or `npm install -g` for pnpm): `make`, `gcc`, `git`, `cargo`, `rustc`, `golang-go`,
     `default-jdk-headless`, `python3`, `python3-pip`, `pnpm`.
   - **删除 / Delete** (two taps) uninstalls a toolchain this plugin installed: the install is
@@ -66,21 +70,43 @@ The plugin needs no build step, no dependencies, and no configuration.
 `dir-clean` (only `cache`, `downloads`, `build`, `tmp` — emptied and recreated), `tool-install`
 (apt or npm, by tool id), `tool-remove` (the npm-global or dependency-root toolchain by `id`).
 
-Safety properties:
+Execution properties:
 
-- Every command runs through `execFile` — no shell, no string interpolation.
+- Maintenance actions use `execFile` with allowlisted argv; command discovery uses a fixed
+  `sh -c 'command -v ...'` probe with in-code tool names, not request input. The new inventory
+  reads metadata and ELF headers without executing files found by scanning.
 - Package names, versions and venv names are validated before they reach argv.
-- The working directory is the dependency root; commands time out after 180 s.
+- The working directory is the dependency root. Routine maintenance times out after 180 s;
+  tool installation allows 600 s, and read-only/version probes use shorter limits.
 - Cross-site POSTs are rejected; output is truncated before it reaches the page.
 
 ## Compatibility
 
-Developed against DSH `0.2.2-rc.3` (Android phone shell and desktop web GUI). It registers the
-`settings.section` and `settings.section.icon` slots, so it appears in the Settings tab row.
+The 1.1 inventory was originally checked on DSH `0.2.2-rc.5` (Linux ARM64 in the Android app).
+Version `1.1.0` also supports the DSH `0.3.0-rc.1` and `0.3.0-rc.2` plugin contracts:
+
+- Host: `webServer.register({ kind: 'prefix', path, handler })`, disposed through `ctx.effect`.
+- Browser: `window.__ModuleLoader__`, `slots` and `locale`, with deferred registrations for
+  `settings.section` and `settings.section.icon` (matching id `toolchains`). The package requests
+  `@deepseek-ai/dsh-client-ui-settings` through `dsh.client.inject`.
+- Checked against pristine official RC1 and RC2 service bundles using a fixture React renderer
+  and mocked processes/HTTP: section/icon registration, declaration disposal and re-declaration,
+  read-only overview, and ledger ownership/tooltips. The relevant webserver, slots, renderer,
+  settings-client and locale-client implementation files are byte-identical between those releases.
+  No RC2-specific runtime patch was needed.
+
+The remote `c244339c` fix remains intact: plugin-installed tools keep their
+`$DSH_HOME/toolchain-manager/installed.json` ownership, matching removal metadata, and UI tooltip.
+The added JVM/Android rows are inventory-only and do not replace that legacy management flow.
+
+Run `node --test inventory.test.js` from the source checkout for the four inventory/overview
+checks. Compatibility verification did not perform real installs, removals, cache cleanup,
+full project builds, or a live-browser visual test.
 
 ## Limitations
 
-- npm and pip must be on `PATH`; a missing toolchain is reported, not installed.
+- npm and pip package management requires them on `PATH`. Missing inventory-only tools are
+  reported; the explicitly supported legacy rows still offer their existing install action.
 - Package listings come from the tools' own JSON output; an untouched global prefix shows an empty
   list instead of an error.
 - The one-tap grid is a fixed catalog: anything else goes through the collapsed custom field.
@@ -99,8 +125,11 @@ Developed against DSH `0.2.2-rc.3` (Android phone shell and desktop web GUI). It
 - **已安装**：npm / pip 依赖逐行列出，每行末尾一个「删除」，点一下就卸载
 - **一键安装**：常用依赖的按钮墙，点一下直接装，不用输入名字；已装的标「已装」
 - **缓存与目录**：cache / downloads / build / tmp 各一行，带占用大小和「清空」（二次确认）
-- **工具链**：已装版本一行小标签，没装的置灰
+- **工具链**：按 JVM、Android、通用分组。Kotlin、Gradle、JDK、SDK / NDK 等会检查 `PATH` 和常见安装目录；查到版本时也会显示。点开有详情的工具可看实际路径或多个版本。
+- **状态**：区分未检测到、在 `PATH`、未加入 `PATH`、架构不匹配等。新版增加的工具仅检测，不向系统安装工具或修改环境；不替代实际构建测试。
 - **最近一次操作**：命令、退出码、耗时与输出
 
-所有命令都走 `execFile`（无 shell）、参数白名单校验、依赖根目录为工作目录、180 秒超时。
+维护操作走 `execFile` 与参数白名单，依赖根目录为工作目录；普通操作 180 秒超时，工具安装最多 600 秒。
+命令定位使用固定工具名的 `command -v` 探测；新增库存只读元数据与 ELF 头，不执行扫描到的文件。
+已按 DSH `0.3.0-rc.1` / `0.3.0-rc.2` 原始服务实现通过只读/mock 兼容回归，保留远端工具链安装记账修复；未执行真实维护或完整构建、实机浏览器视觉验收。
 安装：把仓库克隆到本机，在 **插件 → 添加插件** 选该目录，然后打开 **设置 → 编译链依赖**。

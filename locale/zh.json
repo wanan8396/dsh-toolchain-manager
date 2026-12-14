@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "编译链依赖",
-    "description": "在设置里模型与内置插件之间加一页“编译链依赖”。已装的 npm / pip 依赖逐条列出，每行末尾一个“删除”；常用依赖有一键安装按钮墙。依赖根目录 13 个子目录都显示占用，可再生的四个带“清空”。工具链按名称+版本对齐排列：缺的直接点“安装”用 apt / npm 装（make、gcc、git、cargo、rustc、golang-go、default-jdk-headless、python3-pip、pnpm），自己拥有的可“删除”，系统自带的标“系统自带”以免弄坏运行环境。"
+    "description": "在「设置 → 编译链依赖」查看 Java、Kotlin、Gradle、Maven 以及 Android SDK / NDK 和构建工具。除了 PATH，也检查常见安装位置，并标明未加入 PATH 或架构不匹配。新增工具链仅检测，不更改环境；原有 npm / pip 管理及依赖目录占用仍可使用。"
   }
 }

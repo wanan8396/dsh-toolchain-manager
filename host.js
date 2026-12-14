@@ -17,6 +17,7 @@ import { existsSync, realpathSync } from 'node:fs'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import { discoverToolchains } from './inventory.js'
 
 /** Stable cordis plugin name — must equal the package name. */
 export const name = '@local/toolchain-manager'
@@ -92,6 +93,9 @@ const ROOT_ROLES = [
   ['cargo', 'Rust CARGO_HOME'],
   ['go', 'GOPATH'],
   ['rustup', 'RUSTUP_HOME'],
+  ['sdk', 'Android SDK'],
+  ['gradle-home', 'Gradle 用户目录'],
+  ['android-arm64-bin', 'Android ARM64 工具'],
   ['backups', '备份'],
 ]
 
@@ -139,7 +143,7 @@ const TOOLS = [
   { id: 'cargo', label: 'Cargo', command: 'cargo', args: ['--version'] },
   { id: 'rustc', label: 'rustc', command: 'rustc', args: ['--version'] },
   { id: 'go', label: 'Go', command: 'go', args: ['version'] },
-  { id: 'java', label: 'Java', command: 'java', args: ['-version'] },
+  { id: 'java', label: 'Java (java)', group: 'jvm', command: 'java', args: ['-version'] },
 ]
 
 function clip(text) {
@@ -230,6 +234,7 @@ async function probeTools() {
         return {
           id: tool.id,
           label: tool.label,
+          group: tool.group,
           present: false,
           version: '',
           command: [tool.command, ...tool.args].join(' '),
@@ -250,6 +255,7 @@ async function probeTools() {
       return {
         id: tool.id,
         label: tool.label,
+        group: tool.group,
         present: true,
         version: firstLine(`${result.stdout}\n${result.stderr}`),
         command: [tool.command, ...tool.args].join(' '),
@@ -595,7 +601,8 @@ function sameOrigin(req) {
 }
 
 async function overview() {
-  const [usage, tools, venvs] = await Promise.all([rootUsage(), probeTools(), listVenvs()])
+  const [usage, baseTools, venvs] = await Promise.all([rootUsage(), probeTools(), listVenvs()])
+  const tools = [...baseTools, ...discoverToolchains({ root: usage.root })]
   const env = {}
   for (const key of ENV_KEYS) {
     const value = process.env[key]
